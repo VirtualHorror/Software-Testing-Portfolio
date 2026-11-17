@@ -108,3 +108,91 @@ The following modules of ParkSmart are subject to comprehensive testing:
 ## 4. Features Not to be Tested (Out of Scope)
 - Physical hardware barrier sensors, ultrasonic loop detectors, and IoT microcontrollers (simulated via software triggers).
 - Native iOS/Android mobile operating system binaries (testing is conducted on responsive web interfaces).
+- Commercial banking payment gateway integrations (Razorpay / Stripe) - transaction settlement is simulated in-engine.
+- Multi-city distributed cluster networking (AUT is deployed in a single-instance containerized environment).
+
+---
+
+## 5. Testing Approach & Methodologies
+
+The project applies a multi-layered testing strategy aligned with the **ISE734 course outcomes**:
+
+### 5.1 Black-Box Testing Techniques (CO2 - Unit II)
+1. **Boundary Value Analysis (BVA):**
+   - Applied to reservation hold window (boundaries: 0m, 1m, 14m, 15m, 16m).
+   - Applied to duration calculation (0.00 hrs, 0.01 hrs, 1.00 hrs, 23.99 hrs, 24.00 hrs).
+   - Applied to slot index boundaries (Slot 1 to 100).
+   - Minimum and maximum constraints on vehicle alphanumeric plates.
+2. **Robustness Testing:**
+   - Testing beyond defined boundaries ($Min - 1, Max + 1$): negative durations, slots index 0 and 101, negative pricing.
+3. **Worst-Case Testing:**
+   - Multi-dimensional combinatorial boundary testing across vehicle category, duration, and hold window.
+4. **Equivalence Class Testing (ECT):**
+   - Valid Equivalence Classes (VEC) and Invalid Equivalence Classes (IEC).
+   - Test suites designed for:
+     * Weak Normal (WN)
+     * Strong Normal (SN)
+     * Weak Robust (WR)
+     * Strong Robust (SR)
+5. **Decision Table-Based Testing:**
+   - Cause-effect matrices covering complex business rules for booking conflict detection, check-in validation, and checkout surcharge computations.
+
+### 5.2 White-Box Testing Techniques (CO3 - Unit III)
+1. **Basis Path Testing:**
+   - Construction of Decision-to-Decision (DD) paths for `BookingService.check_in()` and `BookingService.expire_old_bookings()`.
+   - Calculation of McCabe's Cyclomatic Complexity:
+     $$V(G) = E - N + 2P \quad \text{and} \quad V(G) = P + 1$$
+   - Derivation of independent basis path test cases guaranteeing 100% statement and branch coverage.
+2. **Dataflow Testing:**
+   - Definition-Use (Def-Use) association analysis for variables `booking_id`, `slot_status`, and `amount_charged`.
+   - Validation of DU-paths and all-uses criteria.
+
+### 5.3 Integration, Lifecycle & TDD Testing (CO4 & CO5 - Units IV & V)
+1. **Decomposition & Call-Graph Integration:**
+   - Testing interfaces between Flask REST controllers, service logic layer, and SQLite database transactions.
+2. **State Transition Testing:**
+   - Verifying the 4-state finite state machine (`AVAILABLE`, `RESERVED`, `OCCUPIED`, `UNAVAILABLE`) with 0-switch and 1-switch coverage.
+3. **Automated Regression & UI Testing:**
+   - End-to-end automation with Pytest and headless Chrome Selenium WebDriver.
+4. **Mutation Testing:**
+   - Introducing deliberate syntactic mutations (ROR, AOR, CBR) into core billing and auto-release routines to measure test suite fault-detection capability (Mutation Score).
+
+---
+
+## 6. Pass/Fail Criteria
+
+### Item Pass/Fail Criteria
+- **Pass:** Expected result exactly matches actual output, HTTP status code conforms to specification, database state is mutated atomically without orphaned records.
+- **Fail:** Status code mismatch, arithmetic discrepancy in billing, unhandled 500 internal server error, or state deadlock.
+- **Blocked:** Test execution cannot proceed due to an upstream blocking defect.
+
+### Suspension and Resumption Criteria
+- **Suspension:** If >25% of test cases fail due to an unrecoverable database corruption or service crash, testing is suspended.
+- **Resumption:** Testing resumes upon deployment of a verified hotfix and restoration of the clean baseline database.
+
+---
+
+## 7. Environmental Needs & Test Bed
+
+| Component | Specification | Deployment Location |
+| :--- | :--- | :--- |
+| **Operating System** | Ubuntu Linux 24.04 LTS (x86_64) | Local Environment |
+| **Runtime Engine** | Python 3.12.3 / Node.js v24.22.0 | System Path |
+| **Backend Framework** | Flask 3.0.0, Werkzeug 3.1.9, APScheduler 3.10.4 | `http://127.0.0.1:5000` |
+| **Frontend Framework** | React 18.2.0, Tailwind CSS, Axios, Lucide | `http://127.0.0.1:3001` / `https://parksmart.3-108-67-100.sslip.io` |
+| **Database** | SQLite 3 (`parksmart.db`) | Local Disk File |
+| **Automation Tools** | Pytest 9.2.0, Selenium 4.20+, Chrome Headless | Automated Virtual Runner |
+
+---
+
+## 8. Test Schedule & Milestones
+
+| Milestone | Activity Description | Planned Window | Status |
+| :---: | :--- | :---: | :---: |
+| **M1** | Repository Setup, Application Deployment, and Architecture Mapping | 16-Nov-2026 | Completed |
+| **M2** | Test Plan Formulation and Requirements Traceability Matrix | 17-Nov-2026 | Completed |
+| **M3** | Black-Box Test Design (BVA, Robustness, Equivalence Partitioning) | 18-Nov-2026 | Completed |
+| **M4** | Decision Tables, State Transitions, Basis Path and Cyclomatic Complexity | 19-Nov-2026 | Completed |
+| **M5** | Automated Test Framework Development (Pytest, Selenium, Mutation) | 20-Nov - 21-Nov-2026 | Completed |
+| **M6** | Test Execution, Defect Logging, Root Cause Analysis and Evidence Capture | 22-Nov - 23-Nov-2026 | Completed |
+| **M7** | Test Summary Report, Metrics Dashboard, and Final Demonstration Ready | 24-Nov-2026 | Completed |

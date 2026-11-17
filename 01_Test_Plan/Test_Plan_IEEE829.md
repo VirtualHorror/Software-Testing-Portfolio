@@ -48,3 +48,63 @@ graph TD
         SVC_Rate["Dynamic Rate & Billing Engine"]
         SVC_Pred["Historical Prediction Service"]
         SVC_Analytics["Analytics & Heatmap Service"]
+    end
+
+    subgraph Persistence Tier
+        DB[("SQLite Database (parksmart.db)")]
+    end
+
+    UI_Driver -->|Public API HTTP/JSON| API_GW
+    UI_Admin -->|Admin API HTTP + Bearer Token| AUTH
+    AUTH --> API_GW
+    API_GW --> SVC_Slot
+    API_GW --> SVC_Book
+    API_GW --> SVC_Rate
+    API_GW --> SVC_Pred
+    API_GW --> SVC_Analytics
+    SCHED -->|Interval Trigger| SVC_Book
+    SVC_Slot --> DB
+    SVC_Book --> DB
+    SVC_Rate --> DB
+    SVC_Pred --> DB
+    SVC_Analytics --> DB
+```
+
+---
+
+## 3. Test Items (Items in Scope)
+
+The following modules of ParkSmart are subject to comprehensive testing:
+1. **Module 1: Driver Slot Discovery & Navigation (`SLOT-DISC`)**
+   - Live query of all 100 configured parking slots.
+   - Category filtering: 30 2-Wheeler (2W), 50 4-Wheeler (4W), 15 EV charging, 5 Disabled slots.
+   - Status reflection: `available`, `reserved`, `occupied`, `unavailable`.
+2. **Module 2: Advance Reservation & Booking Lifecycle (`BOOK-LIFE`)**
+   - Advance reservation with driver credentials, vehicle number, category, and target arrival time.
+   - Walk-in immediate reservation.
+   - 15-minute hold window countdown and cancellation policy (minimum 5 minutes before arrival).
+3. **Module 3: Check-in / Check-out & QR Processing (`GATE-QR`)**
+   - QR payload encoding and decoding (`booking_id`, `vehicle_number`).
+   - Gate check-in verification transitioning slot status from `reserved` to `occupied`.
+   - Gate checkout preview calculating parking duration and applying vehicle-specific minimum thresholds.
+   - Checkout completion, simulated payment confirmation, and slot release back to `available`.
+4. **Module 4: Background Auto-Release Daemon (`SCHED-REL`)**
+   - APScheduler cron daemon executing every 60 seconds.
+   - Querying unfulfilled reservations where current time exceeds `arrival_time + DEFAULT_HOLD_WINDOW`.
+   - Reverting slot status to `available` and booking status to `expired`.
+5. **Module 5: Dynamic Billing & Pricing Configuration (`BILL-CONF`)**
+   - Category-specific hourly rates: 2W (₹10/hr), 4W (₹20/hr), EV (₹15/hr), Disabled (₹5/hr).
+   - Minimum charge threshold enforcement (₹25.0 default floor).
+   - Admin live updates synchronizing across all slots.
+6. **Module 6: Admin Analytics & Security Command Center (`ADMIN-CTRL`)**
+   - Bearer token authentication (`Bearer admin123`).
+   - Occupancy rate calculations, today's revenue, active session counts.
+   - Peak hour prediction based on occupancy snapshots.
+   - Emergency manual slot force-release and force-assignment.
+   - Session log filtering and completed booking pruning.
+
+---
+
+## 4. Features Not to be Tested (Out of Scope)
+- Physical hardware barrier sensors, ultrasonic loop detectors, and IoT microcontrollers (simulated via software triggers).
+- Native iOS/Android mobile operating system binaries (testing is conducted on responsive web interfaces).
